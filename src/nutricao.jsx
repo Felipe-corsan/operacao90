@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CORTE } from './plano.js';
 import { num, somaDias, dataDia, comida, refeicoesDe, totalDia, totalItens } from './logica.js';
-import { buscar, porcao, CARDAPIO, escolhida, diaDoCardapio, oQueCabe, compras, codigoValido, jaComeu } from './alimentos.js';
+import { buscar, porcao, CARDAPIO, escolhida, diaDoCardapio, oQueCabe, compras, codigoValido, jaComeu, liquido, gramas, ajustarAoPeso } from './alimentos.js';
 import { Icone, Numero, Barra, Completo, Voltar, compartilhar } from './ui.jsx';
 
 const TIPOS = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Outro'];
@@ -87,6 +87,37 @@ export function Compras({ s }) {
       <button class="bt forte" onClick={enviar}>Enviar lista</button>
       {aviso && <p role="status">{aviso}</p>}
     </>
+  );
+}
+
+/** Peso da balança menos o da vasilha. As vasilhas ficam salvas. */
+function Balanca({ s, mudar, total, setTotal, comida }) {
+  const [nova, setNova] = useState(null);
+  const atual = s.vasilhas.find((v) => v.id === s.vasilha);
+  const guardar = () => {
+    const id = novoId();
+    mudar((n) => { n.vasilhas.push({ id, nome: nova.nome.trim(), g: nova.g }); n.vasilha = id; });
+    setNova(null);
+  };
+  return (
+    <section class="cartao">
+      <h2>Pesar na balança</h2>
+      {s.vasilhas.length > 0 && <>
+        <div class="grade2">
+          <label class="rotulo pequeno">Vasilha<select class="campo" value={atual?.id || ''} onChange={(e) => { const v = e.currentTarget.value || null; mudar((n) => { n.vasilha = v; }); }}><option value="">Nenhuma</option>{s.vasilhas.map((v) => <option key={v.id} value={v.id}>{v.nome} ({num(v.g)} g)</option>)}</select></label>
+          <label class="rotulo pequeno">A balança mostra (g)<Numero valor={total} max={9999} aoMudar={setTotal} /></label>
+        </div>
+        {total > 0 && <p role="status">{comida ? <>Comida: <span class="n" style="font-size:24px">{num(comida)} g</span>{atual && `, já sem ${num(atual.g)} g da vasilha`}.</> : 'O peso é menor que o da vasilha. Confira a vasilha escolhida.'}</p>}
+        <p class="apoio pequeno">Para pesar um alimento por vez, ponha na vasilha, digite o novo total e escolha o alimento. O app usa só o que foi acrescentado.</p>
+      </>}
+      {nova ? <>
+        <div class="grade2"><label class="rotulo pequeno">Nome<input class="campo" maxLength={30} placeholder="Marmita" value={nova.nome} onInput={(e) => setNova({ ...nova, nome: e.currentTarget.value })} /></label><label class="rotulo pequeno">Peso vazia (g)<Numero valor={nova.g} min={1} max={5000} aoMudar={(g) => setNova({ ...nova, g })} /></label></div>
+        <div class="grade2"><button class="bt" onClick={() => setNova(null)}>Cancelar</button><button class="bt marcado" disabled={!nova.nome.trim() || !nova.g} onClick={guardar}>Guardar</button></div>
+      </> : <>
+        {!s.vasilhas.length && <p class="apoio">Pese seu prato e sua marmita vazios uma vez. Depois o app desconta sozinho.</p>}
+        <div class="entre"><button class="link" onClick={() => setNova({ nome: '', g: null })}>Guardar prato ou marmita</button>{atual && <button class="link" onClick={() => mudar((n) => { n.vasilhas = n.vasilhas.filter((v) => v.id !== atual.id); n.vasilha = null; })}>Apagar {atual.nome}</button>}</div>
+      </>}
+    </section>
   );
 }
 
@@ -181,7 +212,10 @@ export function Comida({ s, mudar, hoje, data }) {
   const [rotulo, setRotulo] = useState(null); // { codigo, inicial }
   const achados = buscar(busca);
 
-  const somar = (p) => setItens((a) => [...a, porcao(p, p.porcao || 100)]);
+  const [total, setTotal] = useState(null);
+  const comidaG = total ? liquido(total, s.vasilhas.find((v) => v.id === s.vasilha)?.g || 0) : null;
+  // Com a balança em uso, o alimento novo recebe o que foi acrescentado desde o último.
+  const somar = (p) => setItens((a) => { const resto = (comidaG || 0) - gramas(a); return [...a, porcao(p, resto > 0 ? resto : p.porcao || 100)]; });
   async function produto(codigo) {
     setLendo(false);
     setRotulo(null);
@@ -239,6 +273,7 @@ export function Comida({ s, mudar, hoje, data }) {
     return !vistos.has(k) && vistos.add(k);
   }).slice(0, 6);
   const t = totalItens(itens);
+  const somaG = gramas(itens);
 
   return (
     <>
@@ -252,6 +287,7 @@ export function Comida({ s, mudar, hoje, data }) {
         <input ref={camera} type="file" accept="image/*" hidden onChange={(e) => { const a = e.currentTarget.files[0]; e.currentTarget.value = ''; if (a) estimar(a); }} />
       </div>
       {erro && <p class="erro" role="alert">{erro}</p>}
+      <Balanca s={s} mudar={mudar} total={total} setTotal={setTotal} comida={comidaG} />
       <div style="display:grid;gap:8px">
         <label class="rotulo">Ou procure na tabela brasileira<input class="campo" type="search" autocomplete="off" placeholder="Ex.: feijão cozido" value={busca} onInput={(e) => setBusca(e.currentTarget.value)} /></label>
         {achados.length > 0 && <div class="achados">{achados.map((a) => <button key={a.id} onClick={() => { somar(a); setBusca(''); }}><span>{a.nome}</span><span class="apoio pequeno">{num(a.kcal)} kcal, {num(a.prot, 1)} g em 100 g</span></button>)}</div>}
@@ -276,6 +312,7 @@ export function Comida({ s, mudar, hoje, data }) {
               <button class="redondo apoio" aria-label={`Tirar ${i.nome}`} onClick={() => setItens(itens.filter((_, z) => z !== k))}><Icone n="x" t={18} /></button>
             </div>
           ))}</div>
+          {comidaG > 0 && somaG > 0 && Math.abs(comidaG - somaG) > 2 && <><p>As porções somam {num(somaG)} g e a balança deu {num(comidaG)} g de comida.</p><button class="bt" onClick={() => setItens(ajustarAoPeso(itens, comidaG))}>Ajustar para {num(comidaG)} g</button></>}
           <div class="entre base" style="font-size:18px"><strong>Total</strong><span class="n">{num(t.kcal)} kcal, {num(t.prot)} g</span></div>
           <button class="bt forte" disabled={!(t.kcal > 0)} onClick={() => guardar(itens, tipo, texto)}>Salvar refeição</button>
         </section>

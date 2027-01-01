@@ -17,6 +17,15 @@ export function buscar(texto, max = 12) {
 }
 
 export const porcao = (a, g, nome = a.nome) => ({ nome, g, kcal: (a.kcal * g) / 100, prot: (a.prot * g) / 100 });
+/** Gramas de comida na balança, sem a vasilha. */
+export const liquido = (total, tara) => (total > tara ? Math.round(total - tara) : null);
+export const gramas = (itens) => itens.reduce((t, i) => t + (i.g || 0), 0);
+/** Muda as porções na mesma proporção até somarem o peso da balança. */
+export function ajustarAoPeso(itens, alvo) {
+  const k = alvo / gramas(itens);
+  if (!Number.isFinite(k)) return itens;
+  return itens.map((i) => (i.g > 0 ? { ...i, g: Math.round(i.g * k), kcal: i.kcal * k, prot: i.prot * k } : i));
+}
 const item = ([id, g, nome]) => porcao(POR_ID.get(id), g, nome);
 
 // Quanto comprar para cada grama pronta, pela proteína do cru e do cozido na TACO.

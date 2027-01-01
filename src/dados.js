@@ -20,6 +20,8 @@ export const vazio = () => ({
   planos: [], // { id, se, entao }
   praticas: [], // { id, data, tipo: 'respiracao' | 'soltar' }
   produtos: {}, // código de barras: { nome, kcal, prot, porcao } por 100 g
+  vasilhas: [], // { id, nome, g } peso vazio do prato ou da marmita
+  vasilha: null, // a última usada
   cardapio: {}, // opção escolhida em cada refeição: { almoco: 1 }
   config: { kcal: KCAL_PADRAO, prot: PROT_PADRAO },
   importado: null,

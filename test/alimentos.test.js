@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buscar, porcao, CARDAPIO, diaDoCardapio, oQueCabe, compras, codigoValido } from '../src/alimentos.js';
+import { buscar, porcao, CARDAPIO, diaDoCardapio, oQueCabe, compras, codigoValido, liquido, gramas, ajustarAoPeso } from '../src/alimentos.js';
 import { totalItens, horasSono, mediaSono, cargas } from '../src/logica.js';
 import { vazio } from '../src/dados.js';
 import { novoCampo, cabe, fixar } from '../src/blocos.jsx';
@@ -31,6 +31,13 @@ describe('alimentos', () => {
   });
   it('lista de compras cobre todas as combinações', () => {
     for (let k = 0; k < 3; k++) expect(compras({ cafe: k, almoco: k, lanche: k, jantar: k }).every((i) => i.nome && !/NaN/.test(i.qtd))).toBe(true);
+  });
+  it('desconta a vasilha e ajusta as porções ao peso', () => {
+    expect([liquido(820, 320), liquido(300, 320), liquido(450, 0)]).toEqual([500, null, 450]);
+    const r = ajustarAoPeso([{ g: 100, kcal: 100, prot: 10 }, { g: 300, kcal: 200, prot: 20 }, { g: null, kcal: 50, prot: 1 }], 200);
+    expect(r).toEqual([{ g: 50, kcal: 50, prot: 5 }, { g: 150, kcal: 100, prot: 10 }, { g: null, kcal: 50, prot: 1 }]);
+    expect(gramas(r)).toBe(200);
+    expect(ajustarAoPeso([{ g: null, kcal: 50, prot: 1 }], 200)).toHaveLength(1);
   });
   it('confere o dígito do código de barras', () => {
     expect([codigoValido('7891000100103'), codigoValido('7891000100104'), codigoValido('96385074'), codigoValido('12')]).toEqual([true, false, true, false]);
