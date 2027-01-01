@@ -52,7 +52,26 @@ label.rotulo { display: flex; flex-direction: column; gap: 6px; font-weight: 500
 .serie { display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
 svg { display: block; max-width: 100%; }
 svg text { font-family: var(--num); font-size: 14px; fill: var(--apoio); }
-nav { position: fixed; inset: auto 0 0; background: var(--papel); border-top: 1px solid var(--linha); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
-nav > div { max-width: 464px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+nav { z-index: 2; position: fixed; inset: auto 0 0; background: var(--papel); border-top: 1px solid var(--linha); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+nav > div { max-width: 464px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
 nav a { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--apoio); text-decoration: none; }
 nav a[aria-current] { color: var(--acao); font-weight: 600; }
+.botao { display: grid; place-items: center; color: inherit; text-decoration: none; flex: none; }
+.bt.forte.botao { color: #fff; }
+.botao-link { display: flex; align-items: center; text-decoration: none; }
+.fontes a { color: var(--meta); }
+.achados { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; max-height: 320px; overflow-y: auto; }
+.achados button { display: grid; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linha); padding: 10px 12px; min-height: 48px; }
+.camera { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--tinta); }
+details > summary { min-height: 44px; display: flex; align-items: center; color: var(--acao); font-weight: 600; cursor: pointer; }
+details ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.descanso { position: fixed; z-index: 1; inset: auto 0 calc(69px + env(safe-area-inset-bottom)); background: var(--tinta); color: #fff; padding: 8px 16px; }
+.descanso > div { max-width: 448px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.descanso .bt { color: var(--tinta); }
+main:has(~ .descanso) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+.sopro { width: 220px; height: 220px; margin: 12px auto; display: grid; place-items: center; position: relative; }
+.sopro i { position: absolute; inset: 0; border-radius: 50%; background: var(--meta); opacity: .2; transform: scale(.45); transition: transform linear; }
+.sopro span { font-size: 22px; font-weight: 600; text-align: center; }
+.jogo { display: block; margin: 0 auto; background: var(--tinta); border-radius: 10px; touch-action: none; }
+.grade4 { display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--acao); }

@@ -165,9 +165,29 @@ export function revisar(s, b, hoje) {
   return r(`Corte ${num(atual - novo)} kcal`, 'O peso ficou abaixo do ritmo por 2 semanas com a comida bem anotada. Se preferir, some 60 min de bicicleta por semana e mantenha as calorias.', { kcal: novo });
 }
 
+const minutosDe = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+/** Horas de sono; passar da meia-noite conta certo. */
+export function horasSono(x) {
+  if (!x?.deitou || !x?.acordou) return null;
+  return ((minutosDe(x.acordou) - minutosDe(x.deitou) + 1440) % 1440) / 60 || null;
+}
+export function mediaSono(s, ini, fim) {
+  const v = faixa(ini, fim).map((d) => horasSono(s.sono[d])).filter((h) => h != null);
+  return { dias: v.length, horas: v.length ? v.reduce((a, h) => a + h, 0) / v.length : null };
+}
+export const horaTexto = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
+
+/** Primeira e melhor carga de cada exercício. */
+export function cargas(s, id) {
+  const v = s.treinos.filter((t) => t.exercicios[id]?.series.length).sort((a, b) => (a.data < b.data ? -1 : 1))
+    .map((t) => Math.max(...t.exercicios[id].series.map((x) => x.kg || 0)));
+  return v.length ? { primeira: v[0], melhor: Math.max(...v), vezes: v.length } : null;
+}
+
 /** Texto para colar na conversa com o Claude. */
 export function resumo(s, b, hoje) {
   const r = revisar(s, b, hoje);
+  const sono = mediaSono(s, r.ini, r.fim);
   const l = [
     `Operação 90, ${dataLonga(r.ini)} a ${dataLonga(r.fim)}`,
     `Decisão do app: ${r.titulo} ${r.texto}`,
@@ -176,6 +196,7 @@ export function resumo(s, b, hoje) {
     `Gasto medido: ${r.gasto ? `${num(r.gasto.gasto)} kcal por dia (${r.gasto.dias} dias)` : 'faltam dados'}.`,
     `Aeróbico: ${minutos(s, r.ini, r.fim)} min. Cargas: ${r.cargas || 'sem comparação'}.`,
     `Fome ${r.notas.fome ?? '–'}, energia ${r.notas.energia ?? '–'}, sono ${r.notas.sono ?? '–'} (0 a 10).`,
+    `Horas de sono: ${sono.dias ? `${horaTexto(sono.horas)} por noite (${sono.dias} noites)` : 'sem registro'}.`,
     `Dias com dor no calcanhar: ${faixa(r.ini, r.fim).filter((d) => s.calcanhar[d] > 0).length}.`,
     '',
     'Dia; peso (kg); kcal; proteína (g); dia completo',
