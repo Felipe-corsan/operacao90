@@ -1,11 +1,11 @@
 {
   "name": "Operação 90",
   "short_name": "Op90",
-  "description": "Acompanhamento de perda de peso com IA",
+  "description": "Peso, comida, treino e revisões",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#15171A",
-  "theme_color": "#15171A",
+  "background_color": "#EDF1F4",
+  "theme_color": "#EDF1F4",
   "orientation": "portrait",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
