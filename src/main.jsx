@@ -7,14 +7,34 @@ import '@fontsource/barlow-semi-condensed/latin-600.css';
 import './estilo.css';
 import { carregar, salvar } from './dados.js';
 import { hojeISO } from './logica.js';
-import { Icone } from './ui.jsx';
-import { Hoje, Comida } from './hoje.jsx';
-import { Peso, Treino } from './corpo.jsx';
+import { Icone, relogio, useContagem, useTelaAcesa } from './ui.jsx';
+import { Hoje } from './hoje.jsx';
+import { Nutricao, Comida, Compras } from './nutricao.jsx';
+import { Peso, Exercicios } from './corpo.jsx';
+import { Apoio, Respirar, Soltar, Vontade } from './apoio.jsx';
 import { Revisao, Ajustes } from './revisao.jsx';
 
-const TELAS = { hoje: Hoje, comida: Comida, peso: Peso, treino: Treino, revisao: Revisao, ajustes: Ajustes };
-const ABAS = [['hoje', 'Hoje'], ['peso', 'Peso'], ['treino', 'Treino'], ['revisao', 'Revisão']];
-const telaAtual = () => (TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoje');
+// Cada tela e a aba que fica acesa. `treino` é o endereço antigo de `exercicio`.
+const TELAS = {
+  hoje: [Hoje, 'hoje'], ajustes: [Ajustes, 'hoje'], nutricao: [Nutricao, 'nutricao'], comida: [Comida, 'nutricao'], compras: [Compras, 'nutricao'],
+  exercicio: [Exercicios, 'exercicio'], treino: [Exercicios, 'exercicio'], apoio: [Apoio, 'apoio'], respirar: [Respirar, 'apoio'], soltar: [Soltar, 'apoio'], vontade: [Vontade, 'apoio'],
+  peso: [Peso, 'peso'], revisao: [Revisao, 'peso'],
+};
+const ABAS = [['hoje', 'Hoje'], ['nutricao', 'Nutrição'], ['exercicio', 'Exercício'], ['apoio', 'Apoio'], ['peso', 'Peso']];
+const telaAtual = () => (Object.hasOwn(TELAS, location.hash.slice(1)) ? location.hash.slice(1) : 'hoje');
+
+/** Descanso entre séries. Continua contando ao trocar de tela. */
+function Descanso({ fim, mudar }) {
+  const falta = useContagem(fim, () => navigator.vibrate?.([300, 150, 300]));
+  useTelaAcesa(fim > 0 && falta > 0);
+  return (
+    <div class="descanso" role="timer"><div>
+      <span>{falta ? 'Descanso' : 'Pode começar'}</span><span class="n" style="font-size:30px;line-height:1">{relogio(falta)}</span>
+      <button class="bt baixo" onClick={() => mudar(Math.max(fim, Date.now()) + 30000)}>+30 s</button>
+      <button class="bt baixo" onClick={() => mudar(0)}>{falta ? 'Pular' : 'Fechar'}</button>
+    </div></div>
+  );
+}
 
 function App() {
   const [s, setS] = useState(carregar);
@@ -38,16 +58,18 @@ function App() {
   }, [hoje]);
 
   const mudar = (f) => setS((a) => { const b = structuredClone(a); f(b); return b; });
-  const Tela = TELAS[tela];
+  const [descanso, setDescanso] = useState(0);
+  const [Tela, aba] = TELAS[tela];
   return (
     <>
       <main>
         {!salvo && <p class="erro" role="alert">Não consegui salvar neste aparelho. Baixe um backup em Ajustes.</p>}
-        <Tela s={s} mudar={mudar} trocar={setS} hoje={hoje} data={data} setData={setData} />
+        <Tela s={s} mudar={mudar} trocar={setS} hoje={hoje} data={data} setData={setData} descansar={(seg) => setDescanso(seg && Date.now() + seg * 1000)} />
       </main>
+      {descanso > 0 && <Descanso fim={descanso} mudar={setDescanso} />}
       <nav aria-label="Principal"><div>
         {ABAS.map(([id, nome]) => (
-          <a key={id} href={`#${id}`} aria-current={tela === id || (id === 'hoje' && tela === 'comida') ? 'page' : undefined}><Icone n={id} />{nome}</a>
+          <a key={id} href={`#${id}`} aria-current={aba === id ? 'page' : undefined}><Icone n={id} />{nome}</a>
         ))}
       </div></nav>
     </>

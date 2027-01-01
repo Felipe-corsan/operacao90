@@ -6,7 +6,7 @@ export const CHAVE_ANTIGA = 'operacao90-state';
 export const vazio = () => ({
   v: 2,
   pesos: {}, // { '2027-01-04': 112.8 }
-  refeicoes: [], // { id, data, tipo, texto, itens: [{ nome, g, kcal, prot }] }
+  refeicoes: [], // { id, data, tipo, texto, hora, itens: [{ nome, g, kcal, prot }] }
   completos: {}, // dias com toda a comida anotada
   calcanhar: {}, // 0 não doeu, 1 ao forçar, 2 doeu muito
   cinturas: {},
@@ -15,6 +15,14 @@ export const vazio = () => ({
   notas: {}, // por início do bloco: { fome, energia, sono }
   feitos: {}, // pendências médicas
   trocas: {}, // exercício trocado por causa do calcanhar
+  sono: {}, // por dia em que acordou: { deitou: '23:10', acordou: '07:00' }
+  vontades: [], // { id, data, hora, antes, depois } de 0 a 10
+  planos: [], // { id, se, entao }
+  praticas: [], // { id, data, tipo: 'respiracao' | 'soltar' }
+  produtos: {}, // código de barras: { nome, kcal, prot, porcao } por 100 g
+  vasilhas: [], // { id, nome, g } peso vazio do prato ou da marmita
+  vasilha: null, // a última usada
+  cardapio: {}, // opção escolhida em cada refeição: { almoco: 1 }
   config: { kcal: KCAL_PADRAO, prot: PROT_PADRAO },
   importado: null,
   backupEm: null,

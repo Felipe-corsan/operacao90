@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { num, lerNum, metaEm, media7, pesoInicial, somaDias, difDias, dataCurta, faixa } from './logica.js';
 import { MEDICAO, CORTE, METAS } from './plano.js';
 
 const TRACOS = {
-  hoje: 'M4 11l8-7 8 7v9H4z', peso: 'M4 6l5 6 4-3 7 9', treino: 'M3 12h18M6 7v10M18 7v10', revisao: 'M5 12l5 5 9-10',
+  hoje: 'M4 11l8-7 8 7v9H4z', peso: 'M4 6l5 6 4-3 7 9', exercicio: 'M3 12h18M6 7v10M18 7v10',
+  nutricao: 'M7 3v6a2.5 2.5 0 005 0V3M9.5 11.5V21M17 21V3c-2.5 1-3.5 4-3.5 8H17', apoio: 'M12 20C5 15.5 3 12 3 8.8A4.6 4.6 0 0112 7a4.6 4.6 0 019 1.8C21 12 19 15.5 12 20z', revisao: 'M5 12l5 5 9-10',
   ok: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18', volta: 'M15 5l-7 7 7 7', vai: 'M9 5l7 7-7 7',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0',
 };
@@ -85,4 +86,45 @@ export function Grafico({ pesos, hoje }) {
       {medias.length > 1 && <polyline points={pts(medias)} fill="none" stroke="var(--acao)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />}
     </svg>
   );
+}
+
+export const Voltar = ({ para }) => <a class="link botao-link" href={`#${para}`}><Icone n="volta" t={20} />Voltar</a>;
+
+export const Completo = ({ s, mudar, data }) => (
+  <label class="caixa"><input type="checkbox" checked={!!s.completos[data]} onChange={(e) => { const v = e.currentTarget.checked; mudar((n) => { if (v) n.completos[data] = true; else delete n.completos[data]; }); }} />Anotei tudo que comi neste dia</label>
+);
+
+/** Abre o menu de compartilhar ou copia. Devolve o aviso para mostrar. */
+export async function compartilhar(text, copiado) {
+  try {
+    if (navigator.share) { await navigator.share({ text }); return ''; }
+    await navigator.clipboard.writeText(text);
+    return copiado;
+  } catch (e) { return e.name === 'AbortError' ? '' : 'Não consegui enviar. Tente pelo Chrome.'; }
+}
+
+/** Segundos que faltam até `fim`; usa o relógio, então não atrasa com a tela apagada. */
+export function useContagem(fim, aoAcabar) {
+  const [, bater] = useState(0);
+  const fn = useRef();
+  fn.current = aoAcabar;
+  useEffect(() => {
+    if (!fim) return undefined;
+    const passo = () => { bater((x) => x + 1); if (Date.now() >= fim) { clearInterval(t); fn.current?.(); } };
+    const t = setInterval(passo, 200);
+    return () => clearInterval(t);
+  }, [fim]);
+  return fim ? Math.max(0, Math.ceil((fim - Date.now()) / 1000)) : 0;
+}
+export const relogio = (seg) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+
+/** Mantém a tela acesa enquanto `ligado`. */
+export function useTelaAcesa(ligado) {
+  useEffect(() => {
+    if (!ligado || !navigator.wakeLock) return undefined;
+    let trava;
+    let vivo = true;
+    navigator.wakeLock.request('screen').then((t) => { if (vivo) trava = t; else t.release(); }).catch(() => {});
+    return () => { vivo = false; trava?.release().catch(() => {}); };
+  }, [ligado]);
 }

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
 import { KCAL_MINIMO, MEDICAO } from './plano.js';
-import { num, blocoDe, revisar, resumo, dataLonga, difDias, minutos } from './logica.js';
+import { num, blocoDe, revisar, resumo, dataLonga, difDias, minutos, mediaSono, horaTexto } from './logica.js';
 import { gerarBackup, lerBackup, CHAVE_ANTIGA } from './dados.js';
-import { Icone, Numero } from './ui.jsx';
+import { Icone, Numero, Voltar, compartilhar } from './ui.jsx';
 
 const Linha = ({ nome, children }) => <div class="entre base"><span>{nome}</span><span class="n" style="text-align:right">{children}</span></div>;
 
@@ -11,17 +11,13 @@ export function Revisao({ s, mudar, hoje }) {
   // Nos 3 primeiros dias de um bloco, o que interessa é a decisão do anterior.
   const [b, setB] = useState(atual > 0 && revisar(s, atual, hoje).pesagens < 4 ? atual - 1 : atual);
   const [aviso, setAviso] = useState('');
-  if (hoje < MEDICAO) return <><header><h1>Revisão</h1></header><p>A cada 2 semanas, esta tela compara seu peso com a meta e diz o que mudar. A primeira fecha em 17 de janeiro e mede quanto você gasta por dia.</p></>;
+  if (hoje < MEDICAO) return <><Voltar para="peso" /><header><h1>Revisão</h1></header><p>A cada 2 semanas, esta tela compara seu peso com a meta e diz o que mudar. A primeira fecha em 17 de janeiro e mede quanto você gasta por dia.</p></>;
   const r = revisar(s, b, hoje);
-  const enviar = async () => {
-    const text = resumo(s, b, hoje);
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); setAviso('Resumo copiado. Cole na conversa com o Claude.'); }
-    } catch (e) { if (e.name !== 'AbortError') setAviso('Não consegui enviar. Tente pelo Chrome.'); }
-  };
+  const enviar = async () => setAviso(await compartilhar(resumo(s, b, hoje), 'Resumo copiado. Cole na conversa com o Claude.'));
+  const sono = mediaSono(s, r.ini, r.fim);
   return (
     <>
+      <Voltar para="peso" />
       <header class="entre" style="gap:0">
         <button class="seta" aria-label="Revisão anterior" disabled={b === 0} onClick={() => setB(b - 1)}><Icone n="volta" /></button>
         <div style="flex:1;text-align:center"><h1 style="font-size:22px">{b === 0 ? 'Medição' : 'Revisão de 2 semanas'}</h1><p class="apoio">{dataLonga(r.ini)} a {dataLonga(r.fim)}</p></div>
@@ -39,6 +35,7 @@ export function Revisao({ s, mudar, hoje }) {
         <Linha nome="Ritmo">{r.ritmo == null ? 'faltam pesos' : `${r.ritmo >= 0 ? '−' : '+'}${num(Math.abs(r.ritmo), 1)} kg por semana`}</Linha>
         <Linha nome="Dias de comida completos">{r.comida.dias} de 14</Linha>
         <Linha nome="Comida por dia">{r.comida.dias ? `${num(r.comida.kcal)} kcal, ${num(r.comida.prot)} g` : '–'}</Linha>
+        <Linha nome="Sono por noite">{sono.dias ? `${horaTexto(sono.horas)} (${sono.dias} de 14)` : 'sem registro'}</Linha>
         {b > 0 && <Linha nome="Cargas">{r.cargas || 'sem comparação ainda'}</Linha>}
         {b > 0 && <Linha nome="Aeróbico">{minutos(s, r.ini, r.fim)} min</Linha>}
       </div></section>
@@ -83,7 +80,7 @@ export function Ajustes({ s, mudar, trocar, hoje }) {
   const idade = s.backupEm ? difDias(s.backupEm, hoje) : null;
   return (
     <>
-      <a class="link" style="display:flex;align-items:center;text-decoration:none" href="#hoje"><Icone n="volta" t={20} />Voltar</a>
+      <Voltar para="hoje" />
       <h1>Ajustes</h1>
       <section class="cartao">
         <h2>Backup</h2>
@@ -100,7 +97,14 @@ export function Ajustes({ s, mudar, trocar, hoje }) {
         <div class="grade2"><label class="rotulo pequeno">Calorias (kcal)<Numero valor={s.config.kcal} min={KCAL_MINIMO} max={5000} aoMudar={(v) => v && mudar((n) => { n.config.kcal = v; })} /></label><label class="rotulo pequeno">Proteína (g)<Numero valor={s.config.prot} min={50} max={300} aoMudar={(v) => v && mudar((n) => { n.config.prot = v; })} /></label></div>
         <p class="apoio pequeno">Valem a partir de 18 de janeiro. O mínimo é {num(KCAL_MINIMO)} kcal.</p>
       </section>
-      <section class="cartao"><h2>Estimativa de comida</h2><p>O texto ou a foto da refeição vai para a IA do Claude só para calcular. Peso, treinos e o resto não saem do celular.</p></section>
+      <section class="cartao"><h2>O que sai do celular</h2><p>O texto ou a foto da refeição vai para a IA do Claude, e o número do código de barras vai para a Open Food Facts. Peso, treinos, sono e o resto ficam aqui.</p></section>
+      <section class="cartao fontes"><h2>De onde vieram as ferramentas</h2><div class="linhas">
+        <p>Produtos por código de barras: <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, base aberta feita por voluntários (licença ODbL). Confira com o rótulo.</p>
+        <p>Alimentos: tabela TACO, 4ª edição, NEPA/Unicamp, na versão aberta de <a href="https://github.com/raulfdm/taco-api" target="_blank" rel="noreferrer">raulfdm/taco-api</a>.</p>
+        <p>Técnica dos exercícios: adaptada do <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">free-exercise-db</a>, domínio público.</p>
+        <p>Respiração: <a href="https://pubmed.ncbi.nlm.nih.gov/36630953/" target="_blank" rel="noreferrer">estudo com 108 pessoas, 2023</a>. Sono: <a href="https://pubmed.ncbi.nlm.nih.gov/35129580/" target="_blank" rel="noreferrer">estudo com 80 pessoas, 2022</a>.</p>
+        <p>Jogo contra vontade: <a href="https://www.sciencedaily.com/releases/2015/08/150813101535.htm" target="_blank" rel="noreferrer">estudo com 31 pessoas, 2015</a>. Planos se/então: <a href="https://www.crd.york.ac.uk/CRDWeb/ShowRecord.asp?ID=12011000294" target="_blank" rel="noreferrer">revisão de 23 estudos</a>.</p>
+      </div></section>
     </>
   );
 }
